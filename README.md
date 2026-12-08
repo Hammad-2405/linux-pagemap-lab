@@ -57,6 +57,7 @@ The virtual addresses increase by exactly 4 KiB, but the frames form three separ
 
 **04: normal pages versus one huge page**
 
+```text
 Normal 2 MiB buffer (4 KiB pages):
   piece   0: VA 0x709574800000 -> PFN 0x2c7952
   piece   1: VA 0x709574801000 -> PFN 0x2bec5b
@@ -72,7 +73,9 @@ Huge-page 2 MiB buffer (MAP_HUGETLB):
   piece   3: VA 0x709574603000 -> PFN 0x29f403
   ...
   huge page: 512 pieces of 4 KiB, 0 not present, 1 physically contiguous run(s)
+```
 
+With ordinary pages, none of the 512 pieces were next to each other in physical memory: the buffer was split into 512 separate runs. The huge page was one contiguous run of 512 frames.
 
 The normal buffer uses `madvise(MADV_NOHUGEPAGE)` so that the kernel does not silently back it with a transparent huge page, which would hide the difference.
 
@@ -82,7 +85,9 @@ FastXenBlk uses SPDK, which looks up physical addresses through pagemap. Each lo
 
 ## What I learned
 
-*   A page returned by mmap doesn't exist in RAM until I write to it. Linux allocates the physical frame lazily, on the first page    fault.
+*   A page returned by mmap doesn't exist in RAM until I write to it. Linux allocates the physical frame lazily, on the first 
+    pagfault.
 *   Memory that is contiguous for my program is usually scattered in physical RAM. Five consecutive pages landed in three separate    physical pieces, so a device using DMA needs a separate physical address for each piece.
 *   A 2 MiB huge page is one contiguous physical block. This is why SPDK uses huge pages: one pagemap lookup covers 512 pieces of     4 KiB instead of one.
-*   Linux hides physical addresses from normal users since version 4.2, because knowing them helps attackers aim Rowhammer. Withou    t sudo, the frame numbers read as 0.
+*   Linux hides physical addresses from normal users since version 4.2, because knowing them helps attackers aim Rowhammer.  
+    Without sudo, the frame numbers read as 0.
